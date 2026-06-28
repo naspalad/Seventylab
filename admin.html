@@ -1,0 +1,438 @@
+/* XAUUSD Academy — shared data layer
+   Persists curriculum + progress in localStorage so "Materi Pembelajaran"
+   (student) and "Siapkan Materi" (admin) stay in sync, and Beranda reflects
+   real progress numbers. */
+
+const STORE_KEY = "xauusd_academy_v1";
+
+const USER = { name: "Duan", role: "Pelajar", level: "Intermediate Trader", totalDays: 30 };
+
+const QUOTES = [
+  { text: "Disiplin adalah melakukan apa yang kamu benci, tapi melakukannya seperti kamu mencintainya.", by: "Mark Douglas" },
+  { text: "Pasar selalu benar. Tugasmu bukan melawannya, tapi membaca apa yang sedang ia katakan.", by: "Jesse Livermore" },
+  { text: "Trader yang konsisten bukan yang selalu menang, tapi yang selalu mengikuti rencana.", by: "Mark Douglas" },
+];
+
+function defaultCurriculum(){
+  return [
+    {
+      id:"w1", title:"Fundamental Trading", desc:"Pelajari dasar-dasar trading yang wajib dipahami sebelum masuk ke analisa teknikal.",
+      lessons:[
+        {id:"m1",title:"Pengenalan Trading",sub:"Apa itu trading dan bagaimana cara kerjanya",level:"Beginner",duration:"15 Menit",done:true,
+          desc:"Pengenalan dasar tentang trading: bagaimana pasar bekerja dan apa yang diperdagangkan.",content:{type:"pdf",pages:3},published:true},
+        {id:"m2",title:"Pasar Keuangan",sub:"Memahami jenis pasar dan instrumen trading",level:"Beginner",duration:"18 Menit",done:true,
+          desc:"Mengenal jenis-jenis pasar keuangan dan posisi XAUUSD di dalamnya.",content:{type:"pdf",pages:2},published:true},
+        {id:"m3",title:"Candlestick Dasar",sub:"Memahami struktur candlestick",level:"Beginner",duration:"20 Menit",done:true,
+          desc:"Pola pergerakan candlestick yang menunjukkan perilaku dan reaksi pasar, sehingga dapat membantu trader memprediksi kemungkinan arah harga selanjutnya.",content:{type:"pdf",pages:4},published:true},
+        {id:"m4",title:"Timeframe",sub:"Cara membaca pergerakan di berbagai timeframe",level:"Beginner",duration:"15 Menit",done:true,
+          desc:"Memahami bagaimana satu pergerakan harga bisa terlihat berbeda di tiap timeframe.",content:{type:"video",pages:1},published:true},
+        {id:"m5",title:"Support & Resistance",sub:"Konsep dasar level penting dalam market",level:"Beginner",duration:"18 Menit",done:true,
+          desc:"Level harga yang berulang kali menahan atau membalikkan pergerakan market.",content:{type:"pdf",pages:3},published:true},
+        {id:"m6",title:"Trend",sub:"Memahami arah pergerakan market",level:"Beginner",duration:"15 Menit",done:true,
+          desc:"Cara mengenali arah dominan market sebelum mengambil keputusan entry.",content:{type:"video",pages:1},published:true},
+        {id:"m7",title:"Rangkuman Minggu 1",sub:"Ringkasan materi dan poin penting",level:"Beginner",duration:"10 Menit",done:true,
+          desc:"Ringkasan seluruh materi fundamental sebelum lanjut ke Market Structure.",content:{type:"pdf",pages:2},published:true},
+      ]
+    },
+    {
+      id:"w2", title:"Market Structure", desc:"Memahami struktur pasar untuk membaca arah pergerakan harga secara objektif.",
+      lessons:[
+        {id:"m8",title:"Higher High & Higher Low",sub:"Struktur uptrend",level:"Beginner",duration:"15 Menit",done:true,desc:"Mengenali struktur uptrend melalui pola HH/HL.",content:{type:"pdf",pages:2},published:true},
+        {id:"m9",title:"Lower High & Lower Low",sub:"Struktur downtrend",level:"Beginner",duration:"15 Menit",done:true,desc:"Mengenali struktur downtrend melalui pola LH/LL.",content:{type:"pdf",pages:2},published:true},
+        {id:"m10",title:"Swing Point",sub:"Titik balik penting di chart",level:"Intermediate",duration:"18 Menit",done:true,desc:"Cara menandai swing high dan swing low dengan benar.",content:{type:"video",pages:1},published:true},
+        {id:"m11",title:"Range Market",sub:"Market tanpa arah jelas",level:"Intermediate",duration:"15 Menit",done:true,desc:"Mengenali kondisi market sideways dan cara menghadapinya.",content:{type:"pdf",pages:3},published:true},
+        {id:"m12",title:"Liquidity",sub:"Market Structure",level:"Intermediate",duration:"20 Menit",done:true,desc:"Area likuiditas yang menjadi target pergerakan harga.",content:{type:"video",pages:1},published:true},
+        {id:"m13",title:"BOS (Break of Structure)",sub:"Market Structure",level:"Intermediate",duration:"20 Menit",done:true,desc:"Sinyal perubahan/kelanjutan tren saat struktur ditembus.",content:{type:"pdf",pages:3},published:true},
+        {id:"m14",title:"Rangkuman Minggu 2",sub:"Ringkasan materi dan poin penting",level:"Intermediate",duration:"10 Menit",done:false,desc:"Ringkasan struktur pasar sebelum masuk ke Smart Money Concept.",content:{type:"pdf",pages:2},published:true},
+      ]
+    },
+    {
+      id:"w3", title:"Smart Money Concept", desc:"Membaca jejak pergerakan smart money lewat konsep CHOCH, Order Block, hingga Fair Value Gap.",
+      lessons:[
+        {id:"m15",title:"CHOCH (Change of Character)",sub:"Smart Money Concept",level:"Intermediate",duration:"20 Menit",done:false,
+          desc:"Pola pergerakan candlestick yang menunjukkan perilaku dan reaksi pasar, sehingga dapat membantu trader memprediksi kemungkinan arah harga selanjutnya.",content:{type:"pdf",pages:4},published:true},
+        {id:"m16",title:"Order Block",sub:"Smart Money Concept",level:"Intermediate",duration:"20 Menit",done:false,desc:"Area akumulasi order besar sebelum harga bergerak signifikan.",content:{type:"video",pages:1},published:true},
+        {id:"m17",title:"FVG (Fair Value Gap)",sub:"Smart Money Concept",level:"Intermediate",duration:"18 Menit",done:false,desc:"Celah harga yang berpotensi diisi kembali oleh market.",content:{type:"pdf",pages:3},published:true},
+        {id:"m18",title:"Liquidity Sweep",sub:"Smart Money Concept",level:"Intermediate",duration:"15 Menit",done:false,desc:"Pergerakan harga untuk menyapu likuiditas sebelum reversal.",content:{type:"video",pages:1},published:true},
+        {id:"m19",title:"Mitigation Block",sub:"Smart Money Concept",level:"Advanced",duration:"18 Menit",done:false,desc:"Area mitigasi posisi smart money setelah breakout.",content:{type:"pdf",pages:2},published:true},
+        {id:"m20",title:"Premium & Discount",sub:"Smart Money Concept",level:"Advanced",duration:"15 Menit",done:false,desc:"Zona harga relatif untuk menentukan area entry ideal.",content:{type:"pdf",pages:2},published:true},
+        {id:"m21",title:"Rangkuman Minggu 3",sub:"Ringkasan materi dan poin penting",level:"Advanced",duration:"10 Menit",done:false,desc:"Ringkasan Smart Money Concept sebelum eksekusi & psikologi.",content:{type:"pdf",pages:2},published:true},
+      ]
+    },
+    {
+      id:"w4", title:"Eksekusi & Psikologi", desc:"Menerapkan rencana trading secara disiplin dan mengelola psikologi saat eksekusi.",
+      lessons:[
+        {id:"m22",title:"Trading Plan",sub:"Eksekusi & Psikologi",level:"Advanced",duration:"20 Menit",done:false,desc:"Menyusun rencana trading yang jelas dan terukur.",content:{type:"pdf",pages:3},published:true},
+        {id:"m23",title:"Risk Management",sub:"Eksekusi & Psikologi",level:"Advanced",duration:"20 Menit",done:false,desc:"Mengelola risiko per transaksi agar modal tetap aman.",content:{type:"pdf",pages:3},published:true},
+        {id:"m24",title:"Position Sizing",sub:"Eksekusi & Psikologi",level:"Advanced",duration:"18 Menit",done:false,desc:"Menentukan ukuran posisi berdasarkan risiko yang disepakati.",content:{type:"video",pages:1},published:true},
+        {id:"m25",title:"Trading Journal",sub:"Eksekusi & Psikologi",level:"Advanced",duration:"15 Menit",done:false,desc:"Mencatat setiap transaksi untuk evaluasi berkelanjutan.",content:{type:"pdf",pages:2},published:true},
+        {id:"m26",title:"Mengelola Emosi",sub:"Eksekusi & Psikologi",level:"Advanced",duration:"18 Menit",done:false,desc:"Mengenali dan mengendalikan emosi saat market bergerak melawan posisi.",content:{type:"video",pages:1},published:true},
+        {id:"m27",title:"Konsistensi Trader",sub:"Eksekusi & Psikologi",level:"Advanced",duration:"15 Menit",done:false,desc:"Membangun rutinitas yang membuat hasil trading lebih konsisten.",content:{type:"pdf",pages:2},published:true},
+        {id:"m28",title:"Rangkuman Akhir",sub:"Ringkasan seluruh program",level:"Advanced",duration:"10 Menit",done:false,desc:"Ringkasan akhir seluruh program XAUUSD Academy.",content:{type:"pdf",pages:2},published:true},
+      ]
+    },
+  ];
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  const fresh = { curriculum: defaultCurriculum(), theme:"light", streak:9, day:18, weeklyMinutes:[35,52,28,60,74,41,22] };
+  localStorage.setItem(STORE_KEY, JSON.stringify(fresh));
+  return fresh;
+}
+function saveState(state){
+  localStorage.setItem(STORE_KEY, JSON.stringify(state));
+}
+function getState(){ return loadState(); }
+
+/* ---- derived stats ---- */
+function computeStats(state){
+  let total=0, done=0;
+  state.curriculum.forEach(w=>w.lessons.forEach(l=>{ total++; if(l.done) done++; }));
+  const weekStats = state.curriculum.map(w=>{
+    const t = w.lessons.length, d = w.lessons.filter(l=>l.done).length;
+    return {id:w.id, title:w.title, total:t, done:d, pct: t? Math.round(d/t*100):0};
+  });
+  const overallPct = total? Math.round(done/total*100) : 0;
+  return { total, done, weekStats, overallPct };
+}
+
+function getOrderedLessons(state){
+  const arr = [];
+  state.curriculum.forEach(w=>w.lessons.forEach(l=> arr.push(l)));
+  return arr;
+}
+
+/* A lesson is locked only if it isn't done AND an earlier lesson (in
+   curriculum order) is also not done yet. This is computed on the fly so
+   it can never drift out of sync with the actual completion state — even
+   after weeks/lessons are added, duplicated, or deleted in the admin CMS. */
+function isLocked(state, lessonId){
+  const ordered = getOrderedLessons(state);
+  const idx = ordered.findIndex(l=>l.id===lessonId);
+  if(idx === -1) return false;
+  if(ordered[idx].done) return false;
+  for(let i=0;i<idx;i++){ if(!ordered[i].done) return true; }
+  return false;
+}
+
+function findLesson(state, lessonId){
+  for(const w of state.curriculum){
+    const l = w.lessons.find(x=>x.id===lessonId);
+    if(l) return {week:w, lesson:l};
+  }
+  return null;
+}
+
+function nextLesson(state){
+  const ordered = getOrderedLessons(state);
+  const l = ordered.find(l=>!l.done);
+  if(!l) return null;
+  const week = state.curriculum.find(w=>w.lessons.includes(l));
+  return { week, lesson:l };
+}
+
+function currentWeek(state){
+  // first week that isn't 100% done, else last week
+  for(const w of state.curriculum){
+    const allDone = w.lessons.every(l=>l.done);
+    if(!allDone) return w;
+  }
+  return state.curriculum[state.curriculum.length-1];
+}
+
+/* ---- publish gating ----
+   Admin (Siapkan Materi) always works on the real, full state — drafts and
+   all. Student-facing pages (Beranda, Materi Pembelajaran) must only ever
+   see published lessons, and only weeks that have at least one published
+   lesson. studentView() builds a filtered curriculum for that — the lesson
+   objects themselves are the SAME references as in the real state, so
+   marking a lesson done from the student side still saves correctly. */
+function studentView(state){
+  return {
+    ...state,
+    curriculum: state.curriculum
+      .map(w=>({ ...w, lessons: w.lessons.filter(l=>l.published) }))
+      .filter(w=>w.lessons.length>0),
+  };
+}
+
+/* ---- YouTube helpers ---- */
+function extractYouTubeId(url){
+  if(!url) return null;
+  const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+function youtubeThumbUrl(id){ return `https://img.youtube.com/vi/${id}/hqdefault.jpg`; }
+function youtubeEmbedUrl(id){ return `https://www.youtube-nocookie.com/embed/${id}`; }
+function youtubeWatchUrl(id){ return `https://www.youtube.com/watch?v=${id}`; }
+
+/* Some PDF hosts need a tweaked URL to actually render inline in an iframe
+   instead of showing their normal UI (which usually blocks framing).
+   Right now this handles the most common case admins will paste: a regular
+   Google Drive share link. */
+function toEmbeddablePdfUrl(url){
+  if(!url) return url;
+  const m = url.match(/drive\.google\.com\/file\/d\/([^/]+)/);
+  if(m) return `https://drive.google.com/file/d/${m[1]}/preview`;
+  return url;
+}
+
+/* ---- shared content renderer ----
+   Used by BOTH the student viewer (materi.js) and the admin "Preview
+   Materi" modal (admin.js), so what admin previews is exactly what
+   students see. Returns an HTML string for the content area only
+   (title/description/actions are rendered separately by each caller).
+   Each content type has its OWN url field (videoUrl/pdfUrl/imageUrl/linkUrl)
+   so filling in one never overwrites another. A small fallback link is
+   always shown alongside the embed too, since embeds can be blocked by
+   browser extensions, sandboxed contexts, or the host's own restrictions
+   — the fallback guarantees there's always a way to actually reach the
+   content even if the inline embed fails. */
+function lessonContentHTML(lesson){
+  const c = lesson.content || {};
+  if(c.type === "video"){
+    if(c.videoFileId){
+      return `
+        <div class="video-embed-wrap" id="video-embed-${lesson.id}">
+          <div class="pdf-frame"><div><span class="ic">${ICONS.play}</span><h4>Memuat video...</h4><p>${escapeHtml(c.videoFileName||"")}</p></div></div>
+        </div>`;
+    }
+    const id = extractYouTubeId(c.videoUrl);
+    if(id){
+      return `
+        <div class="embed-16x9">
+          <iframe src="${youtubeEmbedUrl(id)}" title="${escapeHtml(lesson.title)}" frameborder="0"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen></iframe>
+        </div>
+        <div class="embed-fallback">${ICONS.link}<a href="${youtubeWatchUrl(id)}" target="_blank" rel="noopener">Tonton di YouTube</a><span>kalau video di atas tidak muncul</span></div>`;
+    }
+    return emptyContentBlock(ICONS.video, "Video belum ditambahkan", "Admin belum mengupload video atau mengisi link YouTube untuk materi ini.");
+  }
+  if(c.type === "pdf"){
+    if(c.pdfUrl){
+      return `
+        <div class="pdf-toolbar" id="pdf-toolbar-${lesson.id}">
+          <span class="lbl">PDF MATERI</span>
+          <a class="btn btn-ghost btn-sm" href="${c.pdfUrl}" target="_blank" rel="noopener">${ICONS.download} Buka PDF</a>
+        </div>
+        <div class="pdf-embed-wrap" id="pdf-embed-${lesson.id}">
+          <iframe src="${toEmbeddablePdfUrl(c.pdfUrl)}" class="pdf-embed" title="${escapeHtml(lesson.title)}"></iframe>
+        </div>
+        <div class="embed-fallback">${ICONS.link}<a href="${c.pdfUrl}" target="_blank" rel="noopener">Buka PDF di tab baru</a><span>kalau pratinjau di atas tidak muncul</span></div>`;
+    }
+    return emptyContentBlock(ICONS.file, "PDF belum ditambahkan", "Admin belum mengupload atau menautkan file PDF untuk materi ini.");
+  }
+  if(c.type === "image"){
+    if(c.imageUrl){
+      return `<img src="${c.imageUrl}" alt="${escapeAttr(lesson.title)}" class="content-image" />`;
+    }
+    return emptyContentBlock(ICONS.image, "Gambar belum ditambahkan", "Admin belum mengupload gambar untuk materi ini.");
+  }
+  if(c.type === "link"){
+    if(c.linkUrl){
+      return `
+        <div class="pdf-frame">
+          <div>
+            <span class="ic">${ICONS.link}</span>
+            <h4>Tautan eksternal</h4>
+            <p style="margin-bottom:14px;word-break:break-all;">${escapeHtml(c.linkUrl)}</p>
+            <a class="btn btn-dark" href="${c.linkUrl}" target="_blank" rel="noopener">${ICONS.link} Buka Tautan</a>
+          </div>
+        </div>`;
+    }
+    return emptyContentBlock(ICONS.link, "Tautan belum ditambahkan", "Admin belum menambahkan URL untuk materi ini.");
+  }
+  return emptyContentBlock(ICONS.file, "Konten belum ditambahkan", "");
+}
+
+/* ---- Video file storage ----
+   Video files are far too big to treat like PDFs/images (base64 in
+   localStorage tops out around 5-10MB; a 10-20 minute video is usually
+   tens to hundreds of MB). Instead we store the actual Blob in IndexedDB
+   (which allows much larger storage and doesn't need base64 encoding at
+   all), with an in-memory Map as a fallback for sandboxed contexts where
+   IndexedDB might not be available. Only a small reference id is kept on
+   the lesson object itself, so the lightweight lesson/curriculum JSON
+   stays small regardless of how big the video is.
+   IMPORTANT LIMITATION: this only stores the video in THIS browser, on
+   THIS device — opening the app elsewhere will not have the file. */
+const videoBlobStore = (function(){
+  const mem = new Map();
+  let dbPromise = null;
+  function openDb(){
+    if(dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve)=>{
+      if(!window.indexedDB){ resolve(null); return; }
+      try{
+        const req = indexedDB.open("xauusd_video_store", 1);
+        req.onupgradeneeded = ()=>{ req.result.createObjectStore("videos"); };
+        req.onsuccess = ()=>resolve(req.result);
+        req.onerror = ()=>resolve(null);
+      }catch(e){ resolve(null); }
+    });
+    return dbPromise;
+  }
+  async function set(id, blob){
+    mem.set(id, blob);
+    const db = await openDb();
+    if(!db) return;
+    try{
+      const tx = db.transaction("videos","readwrite");
+      tx.objectStore("videos").put(blob, id);
+    }catch(e){ /* in-memory copy above still works for this session */ }
+  }
+  async function get(id){
+    if(mem.has(id)) return mem.get(id);
+    const db = await openDb();
+    if(!db) return null;
+    return new Promise(resolve=>{
+      try{
+        const tx = db.transaction("videos","readonly");
+        const req = tx.objectStore("videos").get(id);
+        req.onsuccess = ()=>{ if(req.result) mem.set(id, req.result); resolve(req.result || null); };
+        req.onerror = ()=>resolve(null);
+      }catch(e){ resolve(null); }
+    });
+  }
+  return { set, get };
+})();
+
+async function enhanceVideoPlayer(lesson){
+  const c = lesson.content || {};
+  if(c.type !== "video" || !c.videoFileId) return;
+  const wrap = document.getElementById(`video-embed-${lesson.id}`);
+  if(!wrap) return;
+  try{
+    const blob = await videoBlobStore.get(c.videoFileId);
+    if(!blob) throw new Error("video blob not found in this browser");
+    const url = URL.createObjectURL(blob);
+    wrap.innerHTML = `<video class="video-native" controls preload="metadata" src="${url}"></video>`;
+  }catch(e){
+    wrap.innerHTML = emptyContentBlock(ICONS.video, "Video tidak ditemukan di browser ini",
+      "File video disimpan secara lokal di browser tempat ia diupload — coba upload ulang di sini, atau gunakan link YouTube sebagai alternatif.");
+  }
+}
+/* ---- Real PDF rendering via PDF.js (progressive upgrade) ----
+   The iframe above is the baseline that always renders immediately. For
+   files the admin UPLOADED directly (data: URLs), we can do much better:
+   load PDF.js from a CDN and render the actual pages onto canvases sized
+   to the PDF's real dimensions, in a scrollable column — exactly like a
+   native PDF viewer. This only runs for data: URLs because that's the one
+   case it's guaranteed to work with no network/CORS involved; for external
+   links the iframe (plus the "open in new tab" fallback) stays as the
+   primary path since PDF.js fetching a third-party URL is just as
+   dependent on that host's CORS policy as the iframe is on X-Frame-Options.
+   If PDF.js fails to load (slow network, blocked CDN, restrictive sandbox
+   like some embed previews), we simply leave the iframe in place —
+   never worse than before. */
+const PDFJS_VERSION = "3.11.174";
+let __pdfjsLoadPromise = null;
+function loadPdfJs(){
+  if(__pdfjsLoadPromise) return __pdfjsLoadPromise;
+  __pdfjsLoadPromise = new Promise((resolve, reject)=>{
+    if(window.pdfjsLib){ resolve(window.pdfjsLib); return; }
+    const script = document.createElement("script");
+    script.src = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.min.js`;
+    const timer = setTimeout(()=>reject(new Error("pdf.js load timeout")), 6000);
+    script.onload = ()=>{
+      clearTimeout(timer);
+      try{
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.worker.min.js`;
+        resolve(window.pdfjsLib);
+      }catch(e){ reject(e); }
+    };
+    script.onerror = ()=>{ clearTimeout(timer); reject(new Error("pdf.js script failed to load")); };
+    document.head.appendChild(script);
+  });
+  return __pdfjsLoadPromise;
+}
+
+async function enhancePdfViewer(lesson){
+  const c = lesson.content || {};
+  if(c.type !== "pdf" || !c.pdfUrl) return;
+  if(!c.pdfUrl.startsWith("data:")) return; // only safe to upgrade local uploads — see note above
+  const wrap = document.getElementById(`pdf-embed-${lesson.id}`);
+  const toolbar = document.getElementById(`pdf-toolbar-${lesson.id}`);
+  if(!wrap) return;
+  try{
+    const pdfjsLib = await loadPdfJs();
+    const pdf = await pdfjsLib.getDocument(c.pdfUrl).promise;
+
+    wrap.innerHTML = `<canvas class="pdf-page-canvas"></canvas>`;
+    wrap.classList.add("pdfjs-active");
+    const canvas = wrap.querySelector("canvas");
+    let pageNum = 1;
+
+    async function renderPage(n){
+      const page = await pdf.getPage(n);
+      const width = wrap.clientWidth || 600;
+      const baseViewport = page.getViewport({ scale: 1 });
+      const scale = width / baseViewport.width;
+      const viewport = page.getViewport({ scale });
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+    }
+    await renderPage(pageNum);
+
+    if(toolbar){
+      toolbar.innerHTML = `
+        <span class="lbl">PDF MATERI</span>
+        <div class="pager">
+          <button data-act="prev">${ICONS.chevLeft}</button>
+          <span class="pdf-page-count">${pageNum} / ${pdf.numPages}</span>
+          <button data-act="next">${ICONS.chevRight}</button>
+        </div>
+        <a class="btn btn-ghost btn-sm" href="${c.pdfUrl}" target="_blank" rel="noopener">${ICONS.download} Buka PDF</a>
+      `;
+      const countEl = toolbar.querySelector(".pdf-page-count");
+      toolbar.querySelectorAll(".pager button").forEach(btn=>{
+        btn.addEventListener("click", async ()=>{
+          if(btn.dataset.act === "prev") pageNum = Math.max(1, pageNum-1);
+          else pageNum = Math.min(pdf.numPages, pageNum+1);
+          await renderPage(pageNum);
+          countEl.textContent = `${pageNum} / ${pdf.numPages}`;
+        });
+      });
+    }
+  }catch(e){
+    /* Leave the iframe fallback untouched — nothing to do here. */
+    console.warn("PDF.js render skipped, keeping iframe fallback:", e.message);
+  }
+}
+
+/* ---- "Isi Materi" rich text (was being saved but never shown to students) ---- */
+function lessonBodyHTML(lesson){
+  const html = (lesson.bodyHtml || "").trim();
+  if(!html || html === "<p>Tulis isi materi di sini...</p>") return "";
+  return `<div class="lesson-body-content">${html}</div>`;
+}
+function emptyContentBlock(icon, title, sub){
+  return `
+    <div class="pdf-frame">
+      <div>
+        <span class="ic">${icon}</span>
+        <h4>${title}</h4>
+        <p>${sub}</p>
+      </div>
+    </div>`;
+}
+
+/* ---- local file -> data URL (no backend needed; works within this browser) ---- */
+function fileToDataUrl(file){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = ()=>resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function escapeHtml(str=""){ return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function escapeAttr(str=""){ return String(str).replace(/"/g,"&quot;"); }

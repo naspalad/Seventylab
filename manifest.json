@@ -1,0 +1,54 @@
+from PIL import Image, ImageDraw
+
+INK = (11, 11, 12, 255)
+GOLD = (194, 154, 78, 255)
+CREAM = (244, 242, 236, 255)
+
+def rounded_bg(size, radius_ratio=0.22, bg=INK, transparent=False):
+    img = Image.new("RGBA", (size, size), (0,0,0,0))
+    d = ImageDraw.Draw(img)
+    r = int(size * radius_ratio)
+    if transparent:
+        pass
+    else:
+        d.rounded_rectangle([0,0,size-1,size-1], radius=r, fill=bg)
+    return img, d
+
+def draw_candles(d, size, scale=1.0, offset=(0,0)):
+    # three candlesticks rising left -> right, centered-ish
+    u = size / 32.0
+    ox, oy = offset
+    bars = [
+        # (x, wick_top, wick_bot, body_top, body_h, color)
+        (9, 11, 23, 14, 9, GOLD),
+        (15.3, 8, 24, 13, 6, CREAM),
+        (21.6, 6, 15, 6, 4, GOLD),
+    ]
+    for (x, wtop, wbot, btop, bh, color) in bars:
+        cx = ox + (x + 1.2) * u * scale
+        d.line([(cx, oy + wtop*u*scale), (cx, oy + wbot*u*scale)], fill=color, width=max(1, int(u*0.5*scale)))
+        bw = 2.4 * u * scale
+        d.rounded_rectangle(
+            [ox + x*u*scale, oy + btop*u*scale, ox + x*u*scale + bw, oy + (btop+bh)*u*scale],
+            radius=bw*0.18, fill=color
+        )
+
+def make_icon(size, path, maskable=False):
+    if maskable:
+        # extra safe-zone padding (icon content within ~67% center per maskable spec)
+        img, d = rounded_bg(size, radius_ratio=0, bg=INK)
+        pad = size * 0.18
+        inner = size - 2*pad
+        sc = inner/32.0
+        # re-draw bars manually scaled & centered using draw_candles with scale
+        draw_candles(d, size, scale=inner/32.0/ (size/32.0), offset=(pad, pad + inner*0.18))
+    else:
+        img, d = rounded_bg(size, radius_ratio=0.22, bg=INK)
+        draw_candles(d, size, scale=1.0, offset=(0, size*0.06))
+    img.save(path)
+
+make_icon(192, "/home/claude/xauusd-academy/icons/icon-192.png")
+make_icon(512, "/home/claude/xauusd-academy/icons/icon-512.png")
+make_icon(180, "/home/claude/xauusd-academy/icons/icon-180.png")
+make_icon(512, "/home/claude/xauusd-academy/icons/icon-maskable-512.png", maskable=True)
+print("done")
